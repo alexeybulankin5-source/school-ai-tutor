@@ -1,13 +1,24 @@
-import requests
+import io, wave, requests
 from .helpers import secret
 
+def _pcm(wav_bytes: bytes) -> tuple[bytes, int]:
+    """Отделяет голый PCM от WAV-заголовка и возвращает частоту."""
+    with wave.open(io.BytesIO(wav_bytes)) as w:
+        return w.readframes(w.getnframes()), w.getframerate()
+
 def recognize(wav_bytes: bytes) -> str:
-    """Речь -> текст. Лимит синхронного API: до 60 секунд."""
+    """Речь -> текст. Синхронный STT ждёт PCM без WAV-заголовка."""
+    pcm, rate = _pcm(wav_bytes)
     r = requests.post(
         "https://stt.api.cloud.yandex.net/speech/v1/stt:recognize",
         headers={"Authorization": f"Api-Key {secret('YC_API_KEY')}"},
-        params={"lang": "ru-RU", "folderId": secret("YC_FOLDER_ID")},
-        data=wav_bytes,
+        params={
+            "lang": "ru-RU",
+            "folderId": secret("YC_FOLDER_ID"),
+            "format": "lpcm",
+            "sampleRateHertz": rate,
+        },
+        data=pcm,
     )
     r.raise_for_status()
     texts = []
