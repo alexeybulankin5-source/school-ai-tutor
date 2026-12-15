@@ -6,6 +6,29 @@ def _pcm(wav_bytes: bytes) -> tuple[bytes, int]:
     with wave.open(io.BytesIO(wav_bytes)) as w:
         return w.readframes(w.getnframes()), w.getframerate()
 
+def _extract(payload) -> list[str]:
+    """Достаёт тексты из любой формы ответа STT."""
+    if isinstance(payload, str):
+        return [payload]
+    result = payload.get("result", payload) if isinstance(payload, dict) else payload
+    if isinstance(result, str):
+        return [result]
+    if isinstance(result, dict):
+        result = [result]
+    texts = []
+    for chunk in result:
+        if isinstance(chunk, str):
+            texts.append(chunk)
+        elif isinstance(chunk, dict):
+            if "normalizedText" in chunk:
+                texts.append(chunk["normalizedText"])
+            elif "text" in chunk:
+                texts.append(chunk["text"])
+            elif chunk.get("alternatives"):
+                alt = chunk["alternatives"][0]
+                texts.append(alt["text"] if isinstance(alt, dict) else str(alt))
+    return texts
+
 def recognize(wav_bytes: bytes) -> str:
     """Речь -> текст. Синхронный STT ждёт PCM без WAV-заголовка."""
     pcm, rate = _pcm(wav_bytes)
@@ -21,13 +44,7 @@ def recognize(wav_bytes: bytes) -> str:
         data=pcm,
     )
     r.raise_for_status()
-    texts = []
-    for chunk in r.json()["result"]:
-        if "normalizedText" in chunk:
-            texts.append(chunk["normalizedText"])
-        elif chunk.get("alternatives"):
-            texts.append(chunk["alternatives"][0]["text"])
-    return " ".join(texts).strip()
+    return " ".join(_extract(r.json())).strip()
 
 def synthesize(text: str) -> bytes:
     """Текст -> голос (формат OggOpus, его играют все браузеры)."""
