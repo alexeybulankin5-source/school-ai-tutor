@@ -13,14 +13,10 @@ st.title("📚 Репетитор-ИИ — первый класс")
 st.caption("Уроки, контрольные и подсказки Алены. Все работы сохраняются для родителей.")
 
 
-def показать_видео(url: str):
-    if "youtube.com" in url or "youtu.be" in url:
-        st.video(url)
-    elif "rutube.ru/video/" in url:
-        код = url.rstrip("/").split("/")[-1]
-        components.iframe(f"https://rutube.ru/play/embed/{код}", width=640, height=360, scrolling=False)
-    else:
-        st.video(url)
+def показать_видео(видео: dict):
+    """Играет прямой mp4 в нашем плеере — без рекламы и переходов."""
+    if видео.get("mp4"):
+        st.video(видео["mp4"])
 
 
 def показать_картинку(task: dict):
@@ -75,8 +71,8 @@ if st.session_state.get("current") != current:
 
 st.header(lesson)
 
-if данные_урока.get("video"):
-    показать_видео(данные_урока["video"]["url"])
+if данные_урока.get("video", {}).get("mp4"):
+    показать_видео(данные_урока["video"])
     st.caption(f"🎬 {данные_урока['video']['название']} — посмотрел, теперь решай задания!")
 
 st.divider()
@@ -167,12 +163,6 @@ if st.button("✅ Проверить работу", type="primary", use_containe
             },
             ensure_ascii=False,
         ) + "\n")
-
-# ── Видеотека: государственная библиотека ЦОК ────────────────────
-with st.expander("📺 Видеотека — бесплатная государственная библиотека ЦОК"):
-    st.write("Видеоуроки и задания по всей программе 1 класса. Вход — через Госуслуги:")
-    st.link_button("Открыть библиотеку ЦОК", "https://www.gosuslugi.ru/myschool")
-    st.caption("Совет: материалы можно «заказать» бесплатно — после оформления они доступны сразу.")
 
 # ── Журнал для родителей ─────────────────────────────────────────
 with st.sidebar.expander("📋 Журнал для родителей"):
