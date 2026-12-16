@@ -164,6 +164,9 @@ if st.button("✅ Проверить работу", type="primary", use_containe
             ensure_ascii=False,
         ) + "\n")
 
+from tutor.curriculum import показать_программу
+показать_программу()
+
 # ── Журнал для родителей ─────────────────────────────────────────
 with st.sidebar.expander("📋 Журнал для родителей"):
     try:
