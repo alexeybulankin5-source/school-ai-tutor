@@ -6,6 +6,7 @@ import streamlit.components.v1 as components
 
 from tutor.lessons import COURSES
 from tutor.llm import ask_tutor
+from tutor.voice import recognize, synthesize
 
 st.set_page_config(page_title="Репетитор-ИИ", page_icon="📚", layout="centered")
 st.title("📚 Репетитор-ИИ — первый класс")
@@ -31,6 +32,15 @@ def показать_картинку(task: dict):
         st.markdown(f"<div style='font-size:56px'>{task['emoji']}</div>", unsafe_allow_html=True)
 
 
+def вопрос_к_алене(lesson, task, сказал):
+    return (
+        f"Урок: {lesson}. Задание: {task['question']}. "
+        f"Ученик ответил: {сказал or 'ещё не ответил'}. "
+        "Объясни первокласснику, как решать, простыми словами, "
+        "не называя правильный ответ. Максимум 3 предложения. Отвечай по-русски."
+    )
+
+
 # ── Выбор предмета и урока ─────────────────────────────────────────
 course = st.sidebar.selectbox("Предмет", list(COURSES))
 уроки = COURSES[course]
@@ -38,7 +48,6 @@ lesson = st.sidebar.radio("Урок", [l["title"] for l in уроки])
 current = f"{course}/{lesson}"
 данные_урока = next(l for l in уроки if l["title"] == lesson)
 
-# Сброс ответов при смене урока
 if st.session_state.get("current") != current:
     st.session_state.current = current
     st.session_state.answers = {}
@@ -46,14 +55,12 @@ if st.session_state.get("current") != current:
 
 st.header(lesson)
 
-# ── Видеоурок ──────────────────────────────────────────────────────
 if данные_урока.get("video"):
     показать_видео(данные_урока["video"]["url"])
     st.caption(f"🎬 {данные_урока['video']['название']} — посмотрел, теперь решай задания!")
 
 st.divider()
 
-# ── Задания урока ─────────────────────────────────────────────────
 tasks = данные_урока["tasks"]
 
 for i, task in enumerate(tasks):
@@ -71,19 +78,52 @@ for i, task in enumerate(tasks):
         col1, col2 = st.columns(2)
         with col1:
             if st.button("🤔 Подсказка Алены", key=f"hint{i}"):
-                вопрос = (
-                    f"Урок: {lesson}. Задание: {task['question']}. "
-                    f"Ученик ответил: {ans or 'ещё не ответил'}. "
-                    "Объясни первокласснику, как решать, простыми словами, "
-                    "не называя правильный ответ. Максимум 3 предложения. Отвечай по-русски."
-                )
                 try:
-                    st.info(ask_tutor("", [{"role": "user", "content": вопрос}]))
+                    ответ = ask_tutor("", [{"role": "user", "content": вопрос_к_алене(lesson, task, ans)}])
+                    st.info(ответ)
+                    st.audio(synthesize(ответ), format="audio/ogg")
                 except Exception:
                     st.info("Алена сейчас не может ответить. Попробуй ещё раз через минутку.")
         with col2:
-            if task.get("hint") and st.session_state.checked:
-                st.caption(f"💡 {task['hint']}")
+            if st.button("🔊 Послушать задание", key=f"tts{i}"):
+                try:
+                    st.audio(synthesize(task["question"]), format="audio/ogg", autoplay=True)
+                except Exception:
+                    st.warning("Не получилось озвучить. Попробуй ещё раз.")
+
+        with st.expander("🎙️ Спросить Алёну голосом"):
+            аудио = st.audio_input("Нажми на микрофон и спроси:", key=f"mic{i}")
+            if аудио is not None:
+                байты = аудио.getvalue()
+                if st.session_state.get(f"mic_bytes{i}") != байты:
+                    st.session_state[f"mic_bytes{i}"] = байты
+                    try:
+                        сказал = recognize(байты)
+                    except Exception:
+                        сказал = None
+                    st.session_state[f"сказал{i}"] = сказал
+                    if сказал:
+                        текст = (
+                            f"Урок: {lesson}. Задание: {task['question']}. "
+                            f"Ученик спросил голосом: «{сказал}». "
+                            "Ответь первокласснику по-русски, простыми словами, "
+                            "не называя правильный ответ. Максимум 3 предложения."
+                        )
+                        try:
+                            st.session_state[f"ответ{i}"] = ask_tutor("", [{"role": "user", "content": текст}])
+                        except Exception:
+                            st.session_state[f"ответ{i}"] = "Алена сейчас не может ответить. Попробуй ещё раз через минутку."
+                    else:
+                        st.session_state[f"ответ{i}"] = "Я не расслышала. Нажми на микрофон и скажи ещё раз."
+
+                if st.session_state.get(f"сказал{i}"):
+                    st.write(f"Ты сказала: **{st.session_state[f'сказал{i}']}**")
+                if st.session_state.get(f"ответ{i}"):
+                    st.info(st.session_state[f"ответ{i}"])
+                    try:
+                        st.audio(synthesize(st.session_state[f"ответ{i}"]), format="audio/ogg", autoplay=True)
+                    except Exception:
+                        pass
 
 # ── Проверка контрольной ──────────────────────────────────────────
 if st.button("✅ Проверить работу", type="primary", use_container_width=True):
