@@ -1,64 +1,98 @@
 import json
-from pathlib import Path
+import datetime
 import streamlit as st
+
+from tutor.lessons import COURSES
 from tutor.llm import ask_tutor
-from tutor.speech import recognize, synthesize
-from tutor.helpers import log_dialog
 
-st.set_page_config(page_title="Репетитор-ИИ", page_icon="📚")
+st.set_page_config(page_title="Репетитор-ИИ", page_icon="📚", layout="centered")
+st.title("📚 Репетитор-ИИ — первый класс")
+st.caption("Уроки, контрольные и подсказки Алены. Все работы сохраняются для родителей.")
 
-@st.cache_data
-def load_curriculum():
-    return {f.stem: json.loads(f.read_text(encoding="utf-8"))
-            for f in Path("curriculum").glob("*.json")}
-
-curriculum = load_curriculum()
-
-with st.sidebar:
-    st.title("📚 Репетитор-ИИ")
-    lesson_key = st.selectbox("Выбери урок", list(curriculum.keys()))
-    st.divider()
-    st.caption("Все вопросы логируются для родителей")
-
-lesson = curriculum[lesson_key]
-system_prompt = (
-    f"Ты — добрый терпеливый репетитор для ребёнка {lesson['grade']} класса. "
-    f"Предмет: {lesson['subject']}. Тема урока: {lesson['title']}. "
-    f"Цели урока по программе: {', '.join(lesson['goals'])}. "
-    f"Правила: объясняй просто, на бытовых примерах; НЕ выдавай готовый ответ — "
-    f"наводящими вопросами подводи ребёнка к решению сам; "
-    f"отвечай максимум 2-3 короткими предложениями; хвали за попытку."
+# ── Выбор предмета и урока ─────────────────────────────────────────
+course = st.sidebar.selectbox("Предмет", list(COURSES))
+lesson = st.sidebar.radio(
+    "Урок",
+    [l["title"] for l in COURSES[course]],
+    format_func=lambda t: f"  {t}",
 )
+current = f"{course}/{lesson}"
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+# Сброс ответов при смене урока
+if st.session_state.get("current") != current:
+    st.session_state.current = current
+    st.session_state.answers = {}
+    st.session_state.checked = False
 
-def handle_question(text: str):
-    st.session_state.messages.append({"role": "user", "content": text})
-    with st.chat_message("user"):
-        st.write(text)
-    answer = ask_tutor(system_prompt, st.session_state.messages)
-    st.session_state.messages.append({"role": "assistant", "content": answer})
-    log_dialog({"who": "child", "q": text, "a": answer, "lesson": lesson_key})
-    with st.chat_message("assistant"):
-        st.write(answer)
-        st.audio(synthesize(answer), format="audio/ogg")
+st.header(lesson)
+st.divider()
 
-# Голос
-audio = st.audio_input("Говори сюда", sample_rate=16000)
-if audio:
-    text = recognize(audio.getbuffer())
-    if text:
-        st.info(f"Ты сказала: {text}")
-        handle_question(text)
-    else:
-        st.warning("Не расслышал. Попробуй ещё раз, говорить можно по 10-20 секунд.")
+# ── Задания урока ─────────────────────────────────────────────────
+tasks = next(l for l in COURSES[course] if l["title"] == lesson)["tasks"]
 
-# Текст
-if user_text := st.chat_input("Или напиши вопрос"):
-    handle_question(user_text)
+for i, task in enumerate(tasks):
+    with st.container(border=True):
+        st.markdown(f"**Задание {i + 1} из {len(tasks)}**")
+        st.write(task["question"])
 
-# Показ прошлых сообщений при перерисовке страницы
-for m in st.session_state.messages[:-2]:
-    with st.chat_message(m["role"]):
-        st.write(m["content"])
+        if task["type"] == "choice":
+            ans = st.radio("Выбери ответ:", task["options"], key=f"ans{i}", index=None)
+        else:
+            ans = st.text_input("Напиши свой ответ:", key=f"ans{i}")
+        st.session_state.answers[i] = ans
+
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("🤔 Подсказка Алены", key=f"hint{i}"):
+                question = (
+                    f"Урок: {lesson}. Задание: {task['question']}. "
+                    f"Ученик ответил: {ans or 'ещё не ответил'}. "
+                    "Объясни первокласснику, как решать, простыми словами, "
+                    "не называя правильный ответ. Максимум 3 предложения."
+                )
+                try:
+                    st.info(ask_tutor("", [{"role": "user", "content": question}]))
+                except Exception:
+                    st.info("Алена сейчас не может ответить. Попробуй ещё раз через минутку.")
+        with col2:
+            if task.get("hint") and st.session_state.checked:
+                st.caption(f"💡 {task['hint']}")
+
+# ── Проверка контрольной ──────────────────────────────────────────
+if st.button("✅ Проверить работу", type="primary", use_container_width=True):
+    st.session_state.checked = True
+    correct = 0
+    for i, task in enumerate(tasks):
+        given = (st.session_state.answers.get(i) or "").strip().lower()
+        if given == str(task["answer"]).strip().lower():
+            correct += 1
+            st.success(f"Задание {i + 1}: верно! ⭐")
+        else:
+            st.error(f"Задание {i + 1}: неверно. Правильный ответ: {task['answer']}")
+
+    total = len(tasks)
+    stars = "⭐" * max(1, correct * 5 // total)
+    st.markdown(f"### Результат: {correct} из {total} {stars}")
+
+    # Журнал для родителей
+    with open("progress.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(
+            {
+                "дата": datetime.datetime.now().strftime("%d.%m.%Y %H:%M"),
+                "предмет": course,
+                "урок": lesson,
+                "верно": correct,
+                "всего": total,
+            },
+            ensure_ascii=False,
+        ) + "\n")
+
+# ── Журнал для родителей ─────────────────────────────────────────
+with st.sidebar.expander("📋 Журнал для родителей"):
+    try:
+        lines = open("progress.jsonl", encoding="utf-8").readlines()
+        for line in reversed(lines[-10:]):
+            rec = json.loads(line)
+            st.write(f"{rec['дата']} — {rec['предмет']}, «{rec['урок']}»: {rec['верно']}/{rec['всего']}")
+    except FileNotFoundError:
+        st.write("Пока пусто — пройдите первый урок!")
