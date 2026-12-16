@@ -12,7 +12,7 @@ TTS_URL = "https://tts.api.cloud.yandex.net/speech/v1/tts:synthesize"
 def _секрет(*имена):
     for имя in имена:
         if имя in st.secrets:
-            return st.secrets[имена]
+            return st.secrets[имя]
     return None
 
 
