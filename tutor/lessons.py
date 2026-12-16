@@ -5,7 +5,8 @@ COURSES = {
         {
             "title": "Счёт до 10",
             "video": {
-                "url": "https://www.youtube.com/watch?v=4nPiMNT_3sU",
+                "mp4": "assets/schet10.mp4",
+                "название": "Весёлый счёт до 10",
                 "название": "Считалочка — учимся считать от 1 до 10",
             },
             "tasks": [
