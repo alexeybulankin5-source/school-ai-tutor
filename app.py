@@ -32,6 +32,26 @@ def показать_картинку(task: dict):
         st.markdown(f"<div style='font-size:56px'>{task['emoji']}</div>", unsafe_allow_html=True)
 
 
+def озвучить(текст: str, autoplay: bool = True):
+    """Сначала пробуем SpeechKit, при сбое — голос браузера."""
+    try:
+        st.audio(synthesize(текст), format="audio/ogg", autoplay=autoplay)
+        return
+    except Exception:
+        st.caption("SpeechKit недоступен, говорит голос браузера.")
+    безопасный = json.dumps(текст, ensure_ascii=False)
+    html = f"""
+    <script>
+      const фраза = new SpeechSynthesisUtterance({безопасный});
+      фраза.lang = 'ru-RU';
+      фраза.rate = 0.9;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(фраза);
+    </script>
+    """
+    components.html(html, height=0)
+
+
 def вопрос_к_алене(lesson, task, сказал):
     return (
         f"Урок: {lesson}. Задание: {task['question']}. "
@@ -81,15 +101,12 @@ for i, task in enumerate(tasks):
                 try:
                     ответ = ask_tutor("", [{"role": "user", "content": вопрос_к_алене(lesson, task, ans)}])
                     st.info(ответ)
-                    st.audio(synthesize(ответ), format="audio/ogg")
+                    озвучить(ответ)
                 except Exception:
-                    st.info(f"Ошибка: {e}")
+                    st.info("Алена сейчас не может ответить. Попробуй ещё раз через минутку.")
         with col2:
             if st.button("🔊 Послушать задание", key=f"tts{i}"):
-                try:
-                    st.audio(synthesize(task["question"]), format="audio/ogg", autoplay=True)
-                except Exception:
-                    st.warning(f"Не получилось озвучить: {e}")
+                озвучить(task["question"])
 
         with st.expander("🎙️ Спросить Алёну голосом"):
             аудио = st.audio_input("Нажми на микрофон и спроси:", key=f"mic{i}")
@@ -97,10 +114,11 @@ for i, task in enumerate(tasks):
                 байты = аудио.getvalue()
                 if st.session_state.get(f"mic_bytes{i}") != байты:
                     st.session_state[f"mic_bytes{i}"] = байты
+                    сказал = None
                     try:
                         сказал = recognize(байты)
                     except Exception:
-                        сказал = None
+                        st.caption("Распознавание не сработало. Попробуй ещё раз.")
                     st.session_state[f"сказал{i}"] = сказал
                     if сказал:
                         текст = (
@@ -120,10 +138,7 @@ for i, task in enumerate(tasks):
                     st.write(f"Ты сказала: **{st.session_state[f'сказал{i}']}**")
                 if st.session_state.get(f"ответ{i}"):
                     st.info(st.session_state[f"ответ{i}"])
-                    try:
-                        st.audio(synthesize(st.session_state[f"ответ{i}"]), format="audio/ogg", autoplay=True)
-                    except Exception:
-                        pass
+                    озвучить(st.session_state[f"ответ{i}"])
 
 # ── Проверка контрольной ──────────────────────────────────────────
 if st.button("✅ Проверить работу", type="primary", use_container_width=True):
