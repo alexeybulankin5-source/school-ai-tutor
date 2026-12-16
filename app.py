@@ -83,13 +83,13 @@ for i, task in enumerate(tasks):
                     st.info(ответ)
                     st.audio(synthesize(ответ), format="audio/ogg")
                 except Exception:
-                    st.info("Алена сейчас не может ответить. Попробуй ещё раз через минутку.")
+                    st.info(f"Ошибка: {e}")
         with col2:
             if st.button("🔊 Послушать задание", key=f"tts{i}"):
                 try:
                     st.audio(synthesize(task["question"]), format="audio/ogg", autoplay=True)
                 except Exception:
-                    st.warning("Не получилось озвучить. Попробуй ещё раз.")
+                    st.warning(f"Не получилось озвучить: {e}")
 
         with st.expander("🎙️ Спросить Алёну голосом"):
             аудио = st.audio_input("Нажми на микрофон и спроси:", key=f"mic{i}")
