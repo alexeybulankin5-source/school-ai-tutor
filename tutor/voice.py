@@ -12,28 +12,28 @@ TTS_URL = "https://tts.api.cloud.yandex.net/speech/v1/tts:synthesize"
 def _секрет(*имена):
     for имя in имена:
         if имя in st.secrets:
-            return st.secrets[имя]
+            return st.secrets[имена]
     return None
 
 
 def _ключ():
-    ключ = _секрет("YANDEX_API_KEY", "YANDEX_APIKEY", "SPEECHKIT_API_KEY")
+    ключ = _секрет("YANDEX_API_KEY", "YC_API_KEY", "SPEECHKIT_API_KEY")
     if not ключ:
         raise RuntimeError("В Secrets нет ключа SpeechKit — добавьте YANDEX_API_KEY")
     return str(ключ).strip()
 
 
 def _папка():
-    return _секрет("YANDEX_FOLDER_ID", "FOLDER_ID")
+    return _секрет("YANDEX_FOLDER_ID", "YC_FOLDER_ID")
 
 
 @st.cache_data(show_spinner=False)
 def synthesize(текст: str) -> bytes:
-    """Озвучивает текст Алёной, возвращает ogg-звук."""
+    """Озвучивает текст голосом алисы-ассистента, возвращает ogg-звук."""
     данные = {
         "text": текст,
         "lang": "ru-RU",
-        "voice": _секрет("YANDEX_VOICE") or "alyona",
+        "voice": _секрет("YANDEX_VOICE") or "alyss",
         "format": "oggopus",
     }
     папка = _папка()
