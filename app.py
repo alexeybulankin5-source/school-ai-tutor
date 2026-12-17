@@ -126,11 +126,18 @@ if раздел == "📖 Уроки":
                 continue
             всего += 1
             ответ = (st.session_state.answers.get(i) or "").strip().lower()
-            if ответ == str(task["ответ"]).strip().lower():
+            if task["тип"] == "choice":
+                прав = str(task["варианты"][int(task["ответ"])])
+                ок = (ответ == прав.strip().lower()
+                      or ответ == str(task["ответ"]).strip().lower())
+            else:
+                прав = str(task["ответ"])
+                ок = (ответ == прав.strip().lower())
+            if ок:
                 верно += 1
                 st.success(f"Задание {i + 1}: верно! ⭐")
             else:
-                st.error(f"Задание {i + 1}: неверно. Правильный ответ: {task['ответ']}")
+                st.error(f"Задание {i + 1}: неверно. Правильный ответ: {прав}")
         if всего:
             st.markdown(f"### Результат: {верно} из {всего} {'⭐' * max(1, верно * 5 // всего)}")
             with open("progress.jsonl", "a", encoding="utf-8") as f:
