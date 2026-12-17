@@ -503,3 +503,11 @@ try:
 except ImportError:
     from taskgen import дополнить
 ИТОГИ = дополнить(ПРОГРАММА, на_предмет=110)
+
+# ═══ Раскраска заданий эмодзи ═══
+import tutor.taskgen as _tg
+for _п, _ч in ПРОГРАММА.items():
+    for _четверть in _ч:
+        for _урок in _четверть:
+            for _з in _урок.get("задания", []):
+                _tg.украсить(_з, _п)
