@@ -147,3 +147,88 @@ elif раздел == "📋 Журнал":
             st.write(f"{rec['дата']} — {rec['предмет']}, «{rec['урок']}»: {rec['верно']}/{rec['всего']}")
     except FileNotFoundError:
         st.write("Пока пусто — пройдите первый урок!")
+
+# ═══ Детская тема ═══
+import streamlit as _st
+
+_ТЕМА = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap');
+
+html, body, .stApp {
+    background: linear-gradient(135deg, #e0f7ff 0%, #fff9e6 45%, #ffe6f2 100%);
+    font-family: 'Baloo 2', 'Comic Sans MS', cursive;
+}
+header[data-testid="stHeader"] { background: transparent; }
+
+/* ── Сайдбар: тёплая панель выбора ── */
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #fff8e7 0%, #e8f7ff 100%);
+    border-right: 4px solid #ffd54f;
+    border-radius: 0 28px 28px 0;
+}
+[data-testid="stSidebar"] * { font-weight: 600; }
+
+/* ── Заголовки: разноцветные и крупные ── */
+h1 { color: #ff6f91; font-weight: 800; text-align: center; }
+h2 { color: #7c4dff; font-weight: 700; }
+h3 { color: #ff8a65; font-weight: 700; }
+
+/* ── Кнопки: сочные, с «пружинкой» ── */
+.stButton > button {
+    border: none; border-radius: 24px; padding: .65rem 1.3rem;
+    font-weight: 700; font-size: 1.05rem; color: #4a2c00;
+    background: linear-gradient(135deg, #ffe082, #ff8a65);
+    box-shadow: 0 4px 0 #f4a300;
+    transition: transform .12s ease;
+}
+.stButton > button:hover { transform: translateY(-2px) scale(1.03); }
+.stButton > button:active { transform: translateY(2px); box-shadow: 0 1px 0 #f4a300; }
+.stButton > button[kind="primary"] {
+    background: linear-gradient(135deg, #66bb6a, #2e7d32); color: white;
+    box-shadow: 0 4px 0 #1b5e20;
+}
+.stButton > button[kind="secondary"] {
+    background: linear-gradient(135deg, #90caf9, #5c6bc0); color: white;
+    box-shadow: 0 4px 0 #3949ab;
+}
+
+/* ── Поля ввода: мягкие скругления ── */
+.stTextInput input, .stTextArea textarea {
+    border: 2px solid #ffd54f; border-radius: 16px;
+    font-size: 1.15rem; font-weight: 600;
+}
+.stTextInput input:focus, .stTextArea textarea:focus {
+    border-color: #ff8a65; box-shadow: 0 0 0 3px rgba(255,138,101,.25);
+}
+
+/* ── Варианты ответов: карточки ── */
+[data-testid="stRadio"] label, [data-testid="stCheckbox"] label {
+    background: rgba(255,255,255,.85); border: 2px solid transparent;
+    border-radius: 14px; padding: 7px 12px; transition: border-color .15s;
+}
+[data-testid="stRadio"] label:hover, [data-testid="stCheckbox"] label:hover {
+    border-color: #ffd54f;
+}
+
+/* ── Метрики и успех: светлые плитки ── */
+[data-testid="stMetric"] {
+    background: white; border-radius: 18px; padding: 12px;
+    box-shadow: 0 4px 14px rgba(255,170,60,.28);
+}
+[data-testid="stProgress"] > div > div > div > div {
+    background: linear-gradient(90deg, #ff6f91, #ffd54f, #66bb6a);
+}
+
+/* ── Экспандер (годовой план) ── */
+[data-testid="stExpander"] {
+    background: rgba(255,255,255,.75); border-radius: 18px;
+    border: 2px dashed #ffd54f;
+}
+
+/* ── Аудио и разделители ── */
+[data-testid="stAudio"] { border-radius: 16px; }
+hr { border-top: 3px dashed #ffd54f; opacity: .6; }
+</style>
+"""
+_st.markdown(_ТЕМА, unsafe_allow_html=True)
