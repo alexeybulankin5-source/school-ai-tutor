@@ -63,8 +63,9 @@ if раздел == "📖 Уроки":
             elif task["тип"] == "input":
                 ans = st.text_input("Напиши свой ответ:", key=f"ans{i}")
             else:
-                ans = None
-                st.info(task.get("подсказка", "Расскажи вслух — это тоже ответ!"))
+                ans = st.text_input("Скажи вслух или напиши свой ответ:", key=f"ans{i}")
+                with st.expander("💡 Подсказка с примерами"):
+                    st.info(task.get("подсказка", "Расскажи вслух — это тоже ответ!"))
             st.session_state.answers[i] = ans
             col1, col2 = st.columns(2)
             with col1:
@@ -77,11 +78,14 @@ if раздел == "📖 Уроки":
     if st.button("✅ Проверить работу", type="primary", use_container_width=True):
         верно, всего = 0, 0
         for i, task in enumerate(tasks):
-            if task["тип"] not in ("choice", "input"):
+            if task["тип"] not in ("choice", "input", "open"):
                 continue
             всего += 1
             ответ = (st.session_state.answers.get(i) or "").strip().lower()
-            if task["тип"] == "choice":
+            if task["тип"] == "open":
+                прав = "свой ответ (устное задание)"
+                ок = bool(ответ)
+            elif task["тип"] == "choice":
                 прав = str(task["варианты"][int(task["ответ"])])
                 ок = (ответ == прав.strip().lower()
                       or ответ == str(task["ответ"]).strip().lower())
