@@ -7,6 +7,7 @@ import streamlit.components.v1 as components
 
 from tutor.curriculum import ПРОГРАММА
 from tutor.llm import ask_tutor
+from tutor.arcade import конфетти, гонка_на_время, страница_родителей
 
 st.set_page_config(page_title="Репетитор-ИИ", page_icon="📚", layout="wide")
 st.title("📚 Репетитор-ИИ — первый класс")
@@ -99,6 +100,8 @@ if раздел == "📖 Уроки":
                 st.error(f"Задание {i + 1}: неверно. Правильный ответ: {прав}")
         if всего:
             st.markdown(f"### Результат: {верно} из {всего} {'⭐' * max(1, верно * 5 // всего)}")
+            конфетти(верно, всего)
+
             with open("progress.jsonl", "a", encoding="utf-8") as f:
                 f.write(json.dumps({"дата": datetime.datetime.now().strftime("%d.%m.%Y %H:%M"),
                                     "предмет": предмет, "урок": данные["название"],
