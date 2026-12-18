@@ -18,22 +18,6 @@ def показать_картинку(task):
     elif task.get("эмодзи"):
         st.markdown(f"<div style='font-size:56px'>{task['эмодзи']}</div>", unsafe_allow_html=True)
 
-def озвучить(текст, autoplay=True):
-    try:
-        return
-    except Exception:
-        st.caption("SpeechKit недоступен, говорит голос браузера.")
-    безопасный = json.dumps(текст, ensure_ascii=False)
-    html = f"""
-      <script>
-        const фраза = new SpeechSynthesisUtterance({безопасный});
-        фраза.lang = 'ru-RU';
-        фраза.rate = 0.9;
-        speechSynthesis.cancel();
-        speechSynthesis.speak(фраза);
-      </script>
-    """
-    components.html(html, height=0)
 
 def вопрос_к_алене(урок, task, сказал):
     return (
@@ -88,7 +72,6 @@ if раздел == "📖 Уроки":
                     try:
                         ответ = ask_tutor("", [{"role": "user", "content": вопрос_к_алене(данные["название"], task, ans)}])
                         st.info(ответ)
-                        озвучить(ответ)
                     except Exception:
                         st.info("Алёна сейчас не может ответить. Попробуй ещё раз через минутку.")
     if st.button("✅ Проверить работу", type="primary", use_container_width=True):
