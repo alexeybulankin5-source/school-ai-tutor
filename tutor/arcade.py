@@ -85,7 +85,7 @@ def гонка_на_время():
         s["гонка_а"] = random.randint(1, 10)
         s["гонка_б"] = random.randint(1, 10)
         s["гонка_знак"] = random.choice("+-")
-        s["гонка_ввод"] = ""
+        del st.session_state["гонка_ввод"]
         st.rerun()
 
 
