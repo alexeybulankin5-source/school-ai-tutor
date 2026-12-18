@@ -7,7 +7,6 @@ import streamlit.components.v1 as components
 
 from tutor.curriculum import ПРОГРАММА
 from tutor.llm import ask_tutor
-from tutor.voice import recognize, synthesize
 
 st.set_page_config(page_title="Репетитор-ИИ", page_icon="📚", layout="wide")
 st.title("📚 Репетитор-ИИ — первый класс")
@@ -21,7 +20,6 @@ def показать_картинку(task):
 
 def озвучить(текст, autoplay=True):
     try:
-        st.audio(synthesize(текст), format="audio/ogg", autoplay=autoplay)
         return
     except Exception:
         st.caption("SpeechKit недоступен, говорит голос браузера.")
@@ -93,32 +91,6 @@ if раздел == "📖 Уроки":
                         озвучить(ответ)
                     except Exception:
                         st.info("Алёна сейчас не может ответить. Попробуй ещё раз через минутку.")
-            with col2:
-                if st.button("🔊 Послушать задание", key=f"tts{i}"):
-                    озвучить(task["вопрос"])
-            with st.expander("🎙️ Спросить Алёну голосом"):
-                аудио = st.audio_input("Нажми на микрофон и спроси:", key=f"mic{i}")
-                if аудио is not None and st.session_state.get(f"mic_bytes{i}") != аудио.getvalue():
-                    st.session_state[f"mic_bytes{i}"] = аудио.getvalue()
-                    сказал = None
-                    try:
-                        сказал = recognize(аудио.getvalue())
-                    except Exception:
-                        st.caption("Распознавание не сработало. Попробуй ещё раз.")
-                    if сказал:
-                        текст = (f"Урок: {данные['название']}. Задание: {task['вопрос']}. "
-                                 f"Ученик спросил голосом: «{сказал}». Ответь первокласснику "
-                                 "по-русски, простыми словами, не называя правильный ответ. Максимум 3 предложения.")
-                        try:
-                            st.session_state[f"ответ{i}"] = ask_tutor("", [{"role": "user", "content": текст}])
-                        except Exception:
-                            st.session_state[f"ответ{i}"] = "Алёна сейчас не может ответить. Попробуй ещё раз через минутку."
-                    else:
-                        st.session_state[f"ответ{i}"] = "Я не расслышала. Нажми на микрофон и скажи ещё раз."
-                if st.session_state.get(f"ответ{i}"):
-                    st.info(st.session_state[f"ответ{i}"])
-                    озвучить(st.session_state[f"ответ{i}"])
-
     if st.button("✅ Проверить работу", type="primary", use_container_width=True):
         верно, всего = 0, 0
         for i, task in enumerate(tasks):
