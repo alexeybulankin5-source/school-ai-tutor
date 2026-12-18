@@ -7,7 +7,7 @@ import streamlit.components.v1 as components
 
 from tutor.curriculum import ПРОГРАММА
 from tutor.llm import ask_tutor
-from tutor.arcade import конфетти, гонка_на_время, страница_родителей
+from tutor.arcade import конфетти, гонка_на_время, страница_родителей, _записать_прогресс
 
 st.set_page_config(page_title="Репетитор-ИИ", page_icon="📚", layout="wide")
 st.title("📚 Репетитор-ИИ — первый класс")
@@ -100,6 +100,7 @@ if раздел == "📖 Уроки":
                 st.error(f"Задание {i + 1}: неверно. Правильный ответ: {прав}")
         if всего:
             st.markdown(f"### Результат: {верно} из {всего} {'⭐' * max(1, верно * 5 // всего)}")
+            _записать_прогресс(f"{предмет}/{имя_четверти}/{урок}", верно, всего)
             конфетти(верно, всего)
 
             with open("progress.jsonl", "a", encoding="utf-8") as f:
@@ -113,7 +114,10 @@ elif раздел == "📋 Журнал":
         строки = open("progress.jsonl", encoding="utf-8").readlines()
         for строка in reversed(строки[-20:]):
             rec = json.loads(строка)
-            st.write(f"{rec['дата']} — {rec['предмет']}, «{rec['урок']}»: {rec['верно']}/{rec['всего']}")
+            источник = rec.get("источник", "")
+            предмет_из = rec.get("предмет") or (источник.split("/")[0] if "/" in источник else "урок")
+            урок_из = rec.get("урок") or (источник.split("/")[-1] if "/" in источник else "")
+            st.write(f"{rec.get('дата', '?')} — {предмет_из}, «{урок_из}»: {rec.get('верно', 0)}/{rec.get('всего', 0)}")
     except FileNotFoundError:
         st.write("Пока пусто — пройдите первый урок!")
 
