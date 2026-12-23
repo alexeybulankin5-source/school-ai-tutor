@@ -46,13 +46,8 @@ if раздел == "📖 Уроки":
     st.header(f"{данные['эмодзи']} {данные['название']}")
     if данные.get("текст"):
         видео = данные.get("видео")
-        if видео:
-            if "resh.edu.ru" in видео:
-                import streamlit.components.v1 as components
-                components.iframe(видео, height=560, scrolling=True)
-            else:
-                st.video(видео)
-            st.markdown(f"[▶ Открыть видеоурок в новой вкладке]({видео})")
+        if видео and "resh.edu.ru" not in видео:
+            st.video(видео)
         st.write(данные["текст"])
     if данные.get("картинка"):
         st.image(данные["картинка"], use_container_width=True)
