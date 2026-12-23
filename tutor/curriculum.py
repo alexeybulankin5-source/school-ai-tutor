@@ -466,6 +466,10 @@ def показать_программу():
         st.video(урок["mp4"])
     if урок.get("картинка"):
         st.image(урок["картинка"], use_container_width=True)
+    записка = урок.get("записка")
+    if записка:
+        with st.expander("📝 О предмете и методике"):
+            st.markdown(записка)
     st.markdown(урок["текст"])
     st.divider()
 
