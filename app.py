@@ -130,6 +130,7 @@ import streamlit as _st
 
 _ТЕМА = """
 
+<style>
 /* Страховка от тёмного режима телефона: текст всегда тёмный на светлом фоне */
 @media (prefers-color-scheme: dark) {
     .stApp, .stMarkdown, .stCaption, .stRadio, .stButton, .stSidebar,
@@ -140,7 +141,7 @@ _ТЕМА = """
         background-color: #e0f7ff !important;
     }
 }
-<style>
+
 @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap');
 
 html, body, .stApp {
