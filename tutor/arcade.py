@@ -19,30 +19,36 @@ def _записать_прогресс(источник, верно, всего)
 
 
 def конфетти(верно, всего):
-    """Праздничный баннер: салют при 100%, звёзды при 80%+."""
-    доля = (верно / всего) if всего else 0
-    if всего and доля >= 0.999:
-        заголовок, набор = "Ты — чемпион! 🏆", ["🎉", "🎊", "⭐", "🎈", "🥳", "✨"]
-    elif всего and доля >= 0.8:
-        заголовок, набор = "Почти идеально! ⭐", ["⭐", "🌟", "🎈", "✨"]
-    else:
-        return
-    кусочки = " ".join(
-        f'<span style="left:{random.randint(2, 98)}%;'
-        f'animation-delay:{random.uniform(0, 2):.1f}s;'
-        f'font-size:{random.randint(22, 44)}px">{random.choice(набор)}</span>'
-        for _ in range(40))
-    st.markdown(
-        f'<div class="confetti-wrap"><div class="confetti-title">{заголовок}</div>{куски}</div>'
-        '<style>'
-        '.confetti-wrap{position:relative;text-align:center;padding:16px;border-radius:20px;'
-        'background:linear-gradient(135deg,#ffe082,#ffab91);margin:10px 0;overflow:hidden;}'
-        '.confetti-title{font-size:1.6rem;font-weight:800;color:#4a148c;position:relative;z-index:2;}'
-        '.confetti-wrap span{position:absolute;top:-40px;animation:падение 2.6s linear infinite;}'
-        '@keyframes падение{to{transform:translateY(360px) rotate(360deg);opacity:0;}}'
-        '</style>',
-        unsafe_allow_html=True)
-
+    """Награда за задания. Ничего не может уронить урок: все ошибки гасятся."""
+    try:
+        import random
+        верно, всего = int(верно), int(всего)
+        if всего <= 0:
+            return
+        if верно >= всего:
+            заголовок, цвет = "Всё верно! Отличная работа! ⭐", "#449944"
+        elif верно > 0:
+            заголовок, цвет = "Хорошо! " + str(верно) + " из " + str(всего) + " ⭐", "#3366AA"
+        else:
+            заголовок, цвет = "Попробуем ещё раз", "#AA5555"
+        части = "".join(
+            '<span class="c" style="left:%d%%;background:%s;animation-delay:%.1fs"></span>'
+            % (random.randint(0, 96),
+               random.choice(["#D64545", "#3366AA", "#E7B10A", "#449944"]),
+               random.random() * 1.5)
+            for _ in range(40))
+        стиль = ('<style>@keyframes fall {0% {transform: translateY(-30px); opacity: 1;}'
+                 '100% {transform: translateY(110vh); opacity: 0;}}'
+                 '.confetti-wrap {text-align: center; padding: 12px;}'
+                 '.confetti-title {font-size: 24px; font-weight: bold; color:' + цвет + ';}'
+                 '.c {position: fixed; top: -20px; width: 10px; height: 14px;'
+                 'animation: fall 3s linear forwards;}</style>')
+        html = (стиль + '<div class="confetti-wrap">'
+                '<div class="confetti-title">' + заголовок + '</div>'
+                + части + '</div>')
+        st.markdown(html, unsafe_allow_html=True)
+    except Exception:
+        pass  # награда не отображается, но урок продолжает работать
 
 
 def _сгенерировать_пример():
